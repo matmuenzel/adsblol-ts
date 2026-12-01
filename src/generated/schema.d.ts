@@ -404,6 +404,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/1/aircraft-data-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live aircraft data links (ACARS, VDL2, HFDL)
+         * @description Upgrade to a WebSocket to receive decoded ACARS, VDL2 and HFDL messages in real time. The first frame is a hello listing the supported protocols; every later frame is one message or position. Authentication is the same as the REST API: send x-api-key, or a short-lived stream token as ?key=. The server pings every 30 seconds and disconnects clients that fall behind. The upgrade counts once against your quota.
+         */
+        get: operations["aircraft_data_links_websocket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -939,6 +959,48 @@ export interface components {
             number | null,
             number | null
         ];
+        AircraftDataLinkHello: {
+            /** @constant */
+            type: "hello";
+            protocols: ("acars" | "vdl2" | "hfdl")[];
+        };
+        AircraftDataLinkAircraft: {
+            icao?: string;
+            reg?: string;
+            callsign?: string;
+            airline?: string;
+        };
+        AircraftDataLinkPosition: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            alt_ft?: number;
+            /** Format: double */
+            gs_kt?: number;
+            /** Format: double */
+            track_deg?: number;
+            /** Format: double */
+            vr_fpm?: number;
+            on_ground?: boolean;
+            source?: string;
+        };
+        AircraftDataLinkMessage: {
+            /** @enum {string} */
+            type: "message" | "position";
+            /** @enum {string} */
+            protocol: "acars" | "vdl2" | "hfdl";
+            /** Format: date-time */
+            ts: string;
+            station?: string;
+            /** Format: int64 */
+            freq_hz?: number;
+            aircraft?: components["schemas"]["AircraftDataLinkAircraft"];
+            position?: components["schemas"]["AircraftDataLinkPosition"];
+            label?: string;
+            msg_type?: string;
+            text?: string;
+        };
     };
     responses: {
         /** @description The caller is over its request quota for this path. The window that tripped is named in the body (per-second, per-minute, per-hour or per-day for unkeyed traffic; the key's tier windows for keyed traffic). Retry after the number of seconds in `Retry-After`. */
@@ -1581,6 +1643,47 @@ export interface operations {
                 };
             };
             429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    aircraft_data_links_websocket: {
+        parameters: {
+            query?: {
+                /** @description API key or short-lived stream token. Use this or the x-api-key header. */
+                key?: string;
+            };
+            header?: {
+                /** @description API key. Use this or the key query parameter. */
+                "x-api-key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Switching Protocols. The server first sends a hello frame, then one JSON frame per aircraft data link message. */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AircraftDataLinkHello"] | components["schemas"]["AircraftDataLinkMessage"];
+                };
+            };
+            /** @description Missing, invalid or revoked API key or stream token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["QuotaExceeded"];
+            /** @description The aircraft data link collector is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
 }

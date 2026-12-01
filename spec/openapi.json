@@ -2,13 +2,27 @@
   "openapi": "3.1.0",
   "info": {
     "title": "adsb.lol API",
-    "description": "## Usage\nSend a GET request to the endpoint you want; the API answers with JSON.\nSend your key as `x-api-key`.\n\n## Limits\n\nMetered paths are counted against a quota; the free paths are not. Each\noperation carries `x-quota` (`free` or `metered`) so a client can see which is\nwhich without guessing from the path. Free: the `/0/` namespace (the map's own\nhelpers) and `/api/0/{my,routeset}`. Metered: `/v2/` and `/1/trace/`.\n\nNo key: **500 requests/day per IP**. A free key raises it:\n\n- anonymous (30 days, no account): 500/day\n- adhoc (free, request form): 1,000/day\n- feeder (free, by feeding the network): 7,200/day, 20 GB/month, and the raw\n  [re-api](https://www.adsb.lol/docs/feeders-only/re-api/)\n- sponsor plans: up to 360,000/day — full table at https://www.adsb.lol/sponsor\n\nOver quota returns `429` with a `Retry-After` header. Unkeyed traffic is\nlimited per IP; the daily window is a fixed 24h bucket, not midnight UTC.\nKeyed traffic is limited per key on the tier's own windows.\n\n## Feeders\nBy sending data to adsb.lol, you also get the\n[direct readsb re-api](https://www.adsb.lol/docs/feeders-only/re-api/).\n\n## License\n\nThe license for the API as well as all data ADSB.lol\nmakes public is [ODbL](https://opendatacommons.org/licenses/odbl/summary/).\n\nThis is the same license\n[OpenStreetMap](https://www.openstreetmap.org/copyright) uses.\n",
+    "description": "## Usage\nSend a GET request to the endpoint you want; the API answers with JSON.\nSend your key as `x-api-key`.\n\n## Limits\n\nMetered paths are counted against a quota; the free paths are not. Each\noperation carries `x-quota` (`free` or `metered`) so a client can see which is\nwhich without guessing from the path. Free: the `/0/` namespace (the map's own\nhelpers) and `/api/0/{my,routeset}`. Metered: `/v2/`, `/1/trace/` and `/1/aircraft-data-links`.\n\n`GET /1/aircraft-data-links` is a WebSocket: send `x-api-key` (or a\nshort-lived key as `?key=`), then read JSON frames.\n\nNo key: **500 requests/day per IP**. A free key raises it:\n\n- anonymous (30 days, no account): 500/day\n- adhoc (free, request form): 1,000/day\n- feeder (free, by feeding the network): 7,200/day, 2 GB/day, and the raw\n  [re-api](https://www.adsb.lol/docs/feeders-only/re-api/)\n- sponsor plans: up to 360,000/day — full table at https://www.adsb.lol/sponsor\n\nOver quota returns `429` with a `Retry-After` header. There is no weekly or\nmonthly quota; the sub-day windows allow bursts above the daily rate. Unkeyed\ntraffic is limited per IP; the daily window is a fixed 24h bucket, not midnight UTC.\nKeyed traffic is limited per key on the tier's own windows.\n\n## Feeders\nBy sending data to adsb.lol, you also get the\n[direct readsb re-api](https://www.adsb.lol/docs/feeders-only/re-api/).\n\n## License\n\nThe license for the API as well as all data ADSB.lol\nmakes public is [ODbL](https://opendatacommons.org/licenses/odbl/summary/).\n\nThis is the same license\n[OpenStreetMap](https://www.openstreetmap.org/copyright) uses.\n",
     "license": {
       "name": "Open Data Commons Open Database License (ODbL) v1.0",
       "url": "https://opendatacommons.org/licenses/odbl/1-0/"
     },
     "version": "0.0.2"
   },
+  "tags": [
+    {
+      "name": "ADSB.lol V1",
+      "description": "Version 1 of the metered API: the live aircraft data link WebSocket and stored aircraft traces."
+    },
+    {
+      "name": "v0",
+      "description": "Free map helpers and discovery endpoints under /0/."
+    },
+    {
+      "name": "v2",
+      "description": "Metered aircraft queries backed by the readsb re-api."
+    }
+  ],
   "paths": {
     "/v2/pia": {
       "get": {
@@ -697,7 +711,6 @@
     "/api/0/airport/{icao}": {
       "get": {
         "tags": [
-          "v0",
           "v0"
         ],
         "x-quota": "metered",
@@ -830,7 +843,7 @@
     "/1/trace/full/{icao_hex}": {
       "get": {
         "tags": [
-          "v0"
+          "ADSB.lol V1"
         ],
         "x-quota": "metered",
         "summary": "Full trace for one aircraft",
@@ -882,7 +895,7 @@
     "/1/trace/recent/{icao_hex}": {
       "get": {
         "tags": [
-          "v0"
+          "ADSB.lol V1"
         ],
         "x-quota": "metered",
         "summary": "Recent trace for one aircraft",
@@ -927,6 +940,66 @@
           },
           "429": {
             "$ref": "#/components/responses/QuotaExceeded"
+          }
+        }
+      }
+    },
+    "/1/aircraft-data-links": {
+      "get": {
+        "tags": [
+          "ADSB.lol V1"
+        ],
+        "x-quota": "metered",
+        "x-websocket": true,
+        "summary": "Live aircraft data links (ACARS, VDL2, HFDL)",
+        "description": "Upgrade to a WebSocket to receive decoded ACARS, VDL2 and HFDL messages in real time. The first frame is a hello listing the supported protocols; every later frame is one message or position. Authentication is the same as the REST API: send x-api-key, or a short-lived stream token as ?key=. The server pings every 30 seconds and disconnects clients that fall behind. The upgrade counts once against your quota.",
+        "operationId": "aircraft_data_links_websocket",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "description": "API key or short-lived stream token. Use this or the x-api-key header.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "description": "API key. Use this or the key query parameter.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching Protocols. The server first sends a hello frame, then one JSON frame per aircraft data link message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AircraftDataLinkHello"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AircraftDataLinkMessage"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key or stream token."
+          },
+          "429": {
+            "$ref": "#/components/responses/QuotaExceeded"
+          },
+          "503": {
+            "description": "The aircraft data link collector is unavailable."
           }
         }
       }
@@ -1992,6 +2065,136 @@
         "items": false,
         "minItems": 8,
         "maxItems": 14
+      },
+      "AircraftDataLinkHello": {
+        "type": "object",
+        "required": [
+          "type",
+          "protocols"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "hello"
+          },
+          "protocols": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "acars",
+                "vdl2",
+                "hfdl"
+              ]
+            }
+          }
+        }
+      },
+      "AircraftDataLinkAircraft": {
+        "type": "object",
+        "properties": {
+          "icao": {
+            "type": "string"
+          },
+          "reg": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "string"
+          },
+          "airline": {
+            "type": "string"
+          }
+        }
+      },
+      "AircraftDataLinkPosition": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double"
+          },
+          "alt_ft": {
+            "type": "integer"
+          },
+          "gs_kt": {
+            "type": "number",
+            "format": "double"
+          },
+          "track_deg": {
+            "type": "number",
+            "format": "double"
+          },
+          "vr_fpm": {
+            "type": "number",
+            "format": "double"
+          },
+          "on_ground": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "AircraftDataLinkMessage": {
+        "type": "object",
+        "required": [
+          "type",
+          "protocol",
+          "ts"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "message",
+              "position"
+            ]
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "acars",
+              "vdl2",
+              "hfdl"
+            ]
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "station": {
+            "type": "string"
+          },
+          "freq_hz": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "aircraft": {
+            "$ref": "#/components/schemas/AircraftDataLinkAircraft"
+          },
+          "position": {
+            "$ref": "#/components/schemas/AircraftDataLinkPosition"
+          },
+          "label": {
+            "type": "string"
+          },
+          "msg_type": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
       }
     },
     "responses": {
