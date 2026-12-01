@@ -244,17 +244,17 @@ Methods: `circle`, `closest`, `box`, `all`, `findHex`, `findCallsign`, `findRegi
 
 ## Rate limits
 
-The adsb.lol API publishes its quotas in the OpenAPI spec. Each operation carries an `x-quota` value: `metered` operations count against a quota, `free` operations do not. Metered: `/v2/*` and `/1/trace/*` (and `/api/0/airport/{icao}`). Free: `/0/me`, `/0/my` and `/api/0/routeset`.
+The adsb.lol API publishes its quotas in the OpenAPI spec. Each operation carries an `x-quota` value: `metered` operations count against a quota, `free` operations do not. Metered: `/v2/*`, `/1/trace/*`, `/1/aircraft-data-links` and `/api/0/airport/{icao}`. Free: `/0/me`, `/0/my` and `/api/0/routeset`.
 
 Quotas by key tier:
 
 - no key: 500 requests per day per IP
 - anonymous key (valid 30 days, no account): 500 requests per day
 - adhoc key (free, request form): 1,000 requests per day
-- feeder key (free, for feeding the network): 7,200 requests per day, 20 GB per month, and access to the [re-api](https://www.adsb.lol/docs/feeders-only/re-api/)
+- feeder key (free, for feeding the network): 7,200 requests per day, 2 GB per day, and access to the [re-api](https://www.adsb.lol/docs/feeders-only/re-api/)
 - sponsor plans: up to 360,000 requests per day, see [adsb.lol/sponsor](https://www.adsb.lol/sponsor)
 
-Without a key, the daily window is a fixed 24-hour bucket per IP, not midnight UTC. Keyed traffic is limited per key on the tier's own windows. Over quota, the API answers with HTTP `429` and a `Retry-After` header. The client retries `429` with backoff and honours `Retry-After`, then surfaces a `RateLimitError` if the retries run out. When the daily quota is exhausted, `Retry-After` is above `maxRetryAfterMs` (default 30000 ms), so the client throws a `RateLimitError` immediately instead of waiting.
+There is no weekly or monthly quota; shorter windows allow bursts above the daily rate. Without a key, the daily window is a fixed 24-hour bucket per IP, not midnight UTC. Keyed traffic is limited per key on the tier's own windows. Over quota, the API answers with HTTP `429` and a `Retry-After` header. The client retries `429` with backoff and honours `Retry-After`, then surfaces a `RateLimitError` if the retries run out. When the daily quota is exhausted, `Retry-After` is above `maxRetryAfterMs` (default 30000 ms), so the client throws a `RateLimitError` immediately instead of waiting.
 
 adsb.lol is a free, community-run service. Please be considerate:
 
@@ -269,7 +269,8 @@ No CORS headers were observed in responses, even when an `Origin` header was sen
 
 ## Not yet supported
 
-- `routeset`: not offered in version 0.1. In probe requests it returned an empty response body, even for known callsigns.
+- `routeset`: not offered. In probe requests it returned an empty response body, even for known callsigns.
+- `/1/aircraft-data-links`: a WebSocket stream of decoded ACARS, VDL2 and HFDL messages (metered, needs an API key). The client is built on `fetch` and does not wrap WebSockets yet. See the [spec](https://api.adsb.lol/docs) if you want to connect to it yourself.
 
 ## Data license
 

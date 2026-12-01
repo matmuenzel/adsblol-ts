@@ -12,6 +12,7 @@ permissions:
 jobs:
   spec-drift:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -25,25 +26,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # spec:check exits 1 on drift and also exits non-zero when the spec cannot be fetched.
-      # The output goes to a file so that the drift case can be told apart from a fetch failure.
+      # spec:check exit codes: 0 no drift, 1 drift, 2 the check itself failed (spec not reachable).
+      # Drift is reported through an issue, so the job stays green; a failed check turns the job red.
       - id: spec
         name: Compare live spec with snapshot
-        continue-on-error: true
-        run: pnpm spec:check > drift.txt 2>&1
-
-      - id: classify
-        name: Classify failure
-        if: steps.spec.outcome == 'failure'
         run: |
-          if grep -q "Spec drift detected" drift.txt; then
-            echo "drift=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "drift=false" >> "$GITHUB_OUTPUT"
-          fi
+          set +e
+          pnpm spec:check > drift.txt 2>&1
+          code=$?
+          cat drift.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Ensure spec-drift label exists
-        if: steps.classify.outputs.drift == 'true'
+        if: steps.spec.outputs.code == '1'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -53,7 +48,7 @@ jobs:
             --description "Upstream adsb.lol OpenAPI spec differs from the stored snapshot"
 
       - name: Open issue unless one is already open
-        if: steps.classify.outputs.drift == 'true'
+        if: steps.spec.outputs.code == '1'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -78,6 +73,10 @@ jobs:
             echo "An open spec-drift issue already exists, not creating another one."
           fi
 
-      - name: Fail the job if the check failed
-        if: steps.spec.outcome == 'failure'
-        run: exit 1
+      - name: Fail the job if the check itself failed
+        if: steps.spec.outputs.code != '0' && steps.spec.outputs.code != '1'
+        env:
+          CODE: ${{ steps.spec.outputs.code }}
+        run: |
+          echo "spec:check failed with exit code $CODE"
+          exit 1
