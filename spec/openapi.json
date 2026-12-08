@@ -2,13 +2,30 @@
   "openapi": "3.1.0",
   "info": {
     "title": "adsb.lol API",
-    "description": "## Usage\nSend a GET request to the endpoint you want; the API answers with JSON.\nSend your key as `x-api-key`.\n\n## Limits\n\nMetered paths are counted against a quota; the free paths are not. Each\noperation carries `x-quota` (`free` or `metered`) so a client can see which is\nwhich without guessing from the path. Free: the `/0/` namespace (the map's own\nhelpers) and `/api/0/{my,routeset}`. Metered: `/v2/`, `/1/trace/` and `/1/aircraft-data-links`.\n\n`GET /1/aircraft-data-links` is a WebSocket: send `x-api-key` (or a\nshort-lived key as `?key=`), then read JSON frames.\n\nNo key: **500 requests/day per IP**. A free key raises it:\n\n- anonymous (30 days, no account): 500/day\n- adhoc (free, request form): 1,000/day\n- feeder (free, by feeding the network): 7,200/day, 2 GB/day, and the raw\n  [re-api](https://www.adsb.lol/docs/feeders-only/re-api/)\n- sponsor plans: up to 360,000/day — full table at https://www.adsb.lol/sponsor\n\nOver quota returns `429` with a `Retry-After` header. There is no weekly or\nmonthly quota; the sub-day windows allow bursts above the daily rate. Unkeyed\ntraffic is limited per IP; the daily window is a fixed 24h bucket, not midnight UTC.\nKeyed traffic is limited per key on the tier's own windows.\n\n## Feeders\nBy sending data to adsb.lol, you also get the\n[direct readsb re-api](https://www.adsb.lol/docs/feeders-only/re-api/).\n\n## License\n\nThe license for the API as well as all data ADSB.lol\nmakes public is [ODbL](https://opendatacommons.org/licenses/odbl/summary/).\n\nThis is the same license\n[OpenStreetMap](https://www.openstreetmap.org/copyright) uses.\n",
+    "summary": "Live ADS-B aircraft positions, stored traces and data links from the adsb.lol network.",
+    "description": "adsb.lol is a community-run ADS-B network with live flight tracking, a free API and a daily archive published under ODbL 1.0.\n\n## Usage\nSend a GET request to the endpoint you want; the API answers with JSON.\nSend your key as `x-api-key` when you have one; a key is optional for the keyless tier below.\n\n## Limits\n\nMetered paths are counted against a quota; the free paths are not. Each\noperation carries `x-quota` (`free` or `metered`) so a client can see which is\nwhich without guessing from the path. Free: the `/0/` namespace (the map's own\nhelpers) and `/api/0/{my,routeset}`. Metered: `/v2/`, `/1/trace/`, `/1/aircraft-data-links`, and\n`/api/0/airport/{icao}` despite its `/api/0/` prefix; each operation carries its\nown `x-quota`.\n\n`GET /1/aircraft-data-links` is a WebSocket: send `x-api-key` (or a\nshort-lived key as `?key=`), then read JSON frames.\n\nNo key: **500 requests/day per IP**. A key gives a per-key quota and, on some tiers, extra features:\n\n- anonymous (30 days, no account): 500/day\n- adhoc (free, request form): 1,000/day\n- feeder (free, by feeding the network): 7,200/day, 2 GB/day, and the raw\n  [re-api](https://www.adsb.lol/docs/feeders-only/re-api/)\n- sponsor plans: up to 360,000/day — full table at https://www.adsb.lol/sponsor\n\nOver quota returns `429` with a `Retry-After` header. There is no weekly or\nmonthly quota; the sub-day windows allow bursts above the daily rate. Unkeyed\ntraffic is limited per IP; the daily window is a fixed 24h bucket, not midnight UTC.\nKeyed traffic is limited per key on the tier's own windows.\n\n## Feeders\nBy sending data to adsb.lol, you also get the\n[direct readsb re-api](https://www.adsb.lol/docs/feeders-only/re-api/).\n\n## License\n\nThe license for the API as well as all data adsb.lol\nmakes public is [ODbL](https://opendatacommons.org/licenses/odbl/summary/).\n\nThis is the same license\n[OpenStreetMap](https://www.openstreetmap.org/copyright) uses.\n",
     "license": {
       "name": "Open Data Commons Open Database License (ODbL) v1.0",
       "url": "https://opendatacommons.org/licenses/odbl/1-0/"
     },
+    "contact": {
+      "name": "adsb.lol",
+      "url": "https://www.adsb.lol"
+    },
+    "termsOfService": "https://www.adsb.lol/docs/privacy-license",
     "version": "0.0.2"
   },
+  "servers": [
+    {
+      "url": "https://api.adsb.lol"
+    }
+  ],
+  "security": [
+    {},
+    {
+      "ApiKey": []
+    }
+  ],
   "tags": [
     {
       "name": "ADSB.lol V1",
@@ -157,7 +174,8 @@
         ],
         "x-quota": "metered",
         "summary": "Aircrafts with specific squawk (1200, 7700, etc.)",
-        "description": "Returns aircraft filtered by \"squawk\" [transponder code](https://en.wikipedia.org/wiki/List_of_transponder_codes).",
+        "description": "Deprecated alias: use `/v2/sqk/{squawk}`. Returns aircraft filtered by \"squawk\" [transponder code](https://en.wikipedia.org/wiki/List_of_transponder_codes).",
+        "deprecated": true,
         "operationId": "v2_squawk_filter_v2_squawk__squawk__get",
         "parameters": [
           {
@@ -301,7 +319,8 @@
         ],
         "x-quota": "metered",
         "summary": "Aircrafts with specific registration (G-KELS)",
-        "description": "Returns aircraft filtered by [aircarft registration code](https://en.wikipedia.org/wiki/Aircraft_registration).",
+        "description": "Deprecated alias: use `/v2/reg/{registration}`. Returns aircraft filtered by [aircarft registration code](https://en.wikipedia.org/wiki/Aircraft_registration).",
+        "deprecated": true,
         "operationId": "v2_reg_filter_v2_registration__registration__get",
         "parameters": [
           {
@@ -349,7 +368,8 @@
         ],
         "x-quota": "metered",
         "summary": "Aircrafts with specific transponder hex code (4CA87C)",
-        "description": "Returns aircraft filtered by [transponder hex code](https://en.wikipedia.org/wiki/Aviation_transponder_interrogation_modes#ICAO_24-bit_address).",
+        "description": "Deprecated alias: use `/v2/hex/{icao_hex}`. Returns aircraft filtered by [transponder hex code](https://en.wikipedia.org/wiki/Aviation_transponder_interrogation_modes#ICAO_24-bit_address).",
+        "deprecated": true,
         "operationId": "v2_hex_filter_v2_icao__icao_hex__get",
         "parameters": [
           {
@@ -493,7 +513,8 @@
         ],
         "x-quota": "metered",
         "summary": "Aircrafts surrounding a point (lat, lon) up to 250nm",
-        "description": "Returns aircraft located in a circle described by the latitude and longtidude of its center and its radius.",
+        "description": "Deprecated alias: use `/v2/point/{lat}/{lon}/{radius}`. Returns aircraft located in a circle described by the latitude and longtidude of its center and its radius.",
+        "deprecated": true,
         "operationId": "v2_point_v2_lat__lat__lon__lon__dist__radius__get",
         "parameters": [
           {
@@ -1846,7 +1867,31 @@
           "ptime",
           "total"
         ],
-        "title": "V2Response_Model"
+        "title": "V2Response_Model",
+        "example": {
+          "ac": [
+            {
+              "hex": "4ca87c",
+              "flight": "BAW123  ",
+              "lat": 51.4706,
+              "lon": -0.4573,
+              "alt_baro": 35000,
+              "gs": 452.3,
+              "track": 83.4,
+              "seen": 1.2,
+              "messages": 1234,
+              "r": "G-KELS",
+              "t": "B738",
+              "type": "adsb_icao",
+              "rssi": -20.5
+            }
+          ],
+          "ctime": 1730000000000,
+          "msg": "No error",
+          "now": 1730000000123,
+          "ptime": 4,
+          "total": 1
+        }
       },
       "ValidationError": {
         "description": "One field-level reason the request was rejected.",
@@ -1959,7 +2004,47 @@
           "timestamp",
           "trace"
         ],
-        "title": "TraceResponse"
+        "title": "TraceResponse",
+        "example": {
+          "icao": "3c66b0",
+          "r": "G-ABCD",
+          "t": "A320",
+          "timestamp": 1730000000,
+          "trace": [
+            [
+              0,
+              51.4706,
+              -0.4573,
+              34000,
+              430,
+              83,
+              0,
+              0,
+              null,
+              "adsb_icao",
+              34000,
+              0,
+              null,
+              null
+            ],
+            [
+              30,
+              51.4891,
+              -0.4102,
+              35000,
+              452,
+              82,
+              0,
+              512,
+              null,
+              "adsb_icao",
+              35000,
+              480,
+              null,
+              null
+            ]
+          ]
+        }
       },
       "TracePoint": {
         "description": "One trace position, stored as a positional array rather than an object.\nIndex: `0` seconds after `timestamp`, `1` latitude, `2` longitude,\n`3` altitude in ft (or `\"ground\"`), `4` ground speed in kt,\n`5` track in degrees (true heading when on the ground), `6` flags\nbitfield (`1` position stale, `2` new leg, `4` geometric vertical rate,\n`8` geometric altitude), `7` vertical rate in fpm, `8` extra aircraft\ndetails (or `null`), `9` position source, `10` geometric altitude,\n`11` geometric vertical rate, `12` indicated airspeed, `13` roll angle.\nFields from index `9` exist only in files generated in 2022 and later, so\nthe array length varies. Any of `3`-`13` can be `null`.",
@@ -2088,6 +2173,14 @@
               ]
             }
           }
+        },
+        "example": {
+          "type": "hello",
+          "protocols": [
+            "acars",
+            "vdl2",
+            "hfdl"
+          ]
         }
       },
       "AircraftDataLinkAircraft": {
@@ -2197,9 +2290,17 @@
         }
       }
     },
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Optional API key. Requests without a key use the keyless 500 requests/day per IP tier."
+      }
+    },
     "responses": {
       "QuotaExceeded": {
-        "description": "The caller is over its request quota for this path. The window that tripped is named in the body (per-second, per-minute, per-hour or per-day for unkeyed traffic; the key's tier windows for keyed traffic). Retry after the number of seconds in `Retry-After`.",
+        "description": "The caller is over its request quota for this path. The window that tripped is named in the body (30-second, 1-minute, 1-hour or 1-day for unkeyed traffic; the key's tier windows for keyed traffic). Retry after the number of seconds in `Retry-After`.",
         "headers": {
           "Retry-After": {
             "description": "Seconds until the current window resets.",

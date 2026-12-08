@@ -93,7 +93,8 @@ export interface paths {
         };
         /**
          * Aircrafts with specific squawk (1200, 7700, etc.)
-         * @description Returns aircraft filtered by "squawk" [transponder code](https://en.wikipedia.org/wiki/List_of_transponder_codes).
+         * @deprecated
+         * @description Deprecated alias: use `/v2/sqk/{squawk}`. Returns aircraft filtered by "squawk" [transponder code](https://en.wikipedia.org/wiki/List_of_transponder_codes).
          */
         get: operations["v2_squawk_filter_v2_squawk__squawk__get"];
         put?: never;
@@ -153,7 +154,8 @@ export interface paths {
         };
         /**
          * Aircrafts with specific registration (G-KELS)
-         * @description Returns aircraft filtered by [aircarft registration code](https://en.wikipedia.org/wiki/Aircraft_registration).
+         * @deprecated
+         * @description Deprecated alias: use `/v2/reg/{registration}`. Returns aircraft filtered by [aircarft registration code](https://en.wikipedia.org/wiki/Aircraft_registration).
          */
         get: operations["v2_reg_filter_v2_registration__registration__get"];
         put?: never;
@@ -173,7 +175,8 @@ export interface paths {
         };
         /**
          * Aircrafts with specific transponder hex code (4CA87C)
-         * @description Returns aircraft filtered by [transponder hex code](https://en.wikipedia.org/wiki/Aviation_transponder_interrogation_modes#ICAO_24-bit_address).
+         * @deprecated
+         * @description Deprecated alias: use `/v2/hex/{icao_hex}`. Returns aircraft filtered by [transponder hex code](https://en.wikipedia.org/wiki/Aviation_transponder_interrogation_modes#ICAO_24-bit_address).
          */
         get: operations["v2_hex_filter_v2_icao__icao_hex__get"];
         put?: never;
@@ -233,7 +236,8 @@ export interface paths {
         };
         /**
          * Aircrafts surrounding a point (lat, lon) up to 250nm
-         * @description Returns aircraft located in a circle described by the latitude and longtidude of its center and its radius.
+         * @deprecated
+         * @description Deprecated alias: use `/v2/point/{lat}/{lon}/{radius}`. Returns aircraft located in a circle described by the latitude and longtidude of its center and its radius.
          */
         get: operations["v2_point_v2_lat__lat__lon__lon__dist__radius__get"];
         put?: never;
@@ -808,6 +812,30 @@ export interface components {
         /**
          * V2Response_Model
          * @description Top-level envelope of every `/v2/*` response. `ac` holds the matching aircraft; `total` is its length, so a client can check for truncation without walking the array.
+         * @example {
+         *       "ac": [
+         *         {
+         *           "hex": "4ca87c",
+         *           "flight": "BAW123  ",
+         *           "lat": 51.4706,
+         *           "lon": -0.4573,
+         *           "alt_baro": 35000,
+         *           "gs": 452.3,
+         *           "track": 83.4,
+         *           "seen": 1.2,
+         *           "messages": 1234,
+         *           "r": "G-KELS",
+         *           "t": "B738",
+         *           "type": "adsb_icao",
+         *           "rssi": -20.5
+         *         }
+         *       ],
+         *       "ctime": 1730000000000,
+         *       "msg": "No error",
+         *       "now": 1730000000123,
+         *       "ptime": 4,
+         *       "total": 1
+         *     }
          */
         V2Response_Model: {
             /**
@@ -875,6 +903,46 @@ export interface components {
         /**
          * TraceResponse
          * @description One aircraft's stored trace, as [readsb](https://github.com/wiedehopf/readsb/blob/dev/README-json.md#trace-jsons) writes it.
+         * @example {
+         *       "icao": "3c66b0",
+         *       "r": "G-ABCD",
+         *       "t": "A320",
+         *       "timestamp": 1730000000,
+         *       "trace": [
+         *         [
+         *           0,
+         *           51.4706,
+         *           -0.4573,
+         *           34000,
+         *           430,
+         *           83,
+         *           0,
+         *           0,
+         *           null,
+         *           "adsb_icao",
+         *           34000,
+         *           0,
+         *           null,
+         *           null
+         *         ],
+         *         [
+         *           30,
+         *           51.4891,
+         *           -0.4102,
+         *           35000,
+         *           452,
+         *           82,
+         *           0,
+         *           512,
+         *           null,
+         *           "adsb_icao",
+         *           35000,
+         *           480,
+         *           null,
+         *           null
+         *         ]
+         *       ]
+         *     }
          */
         TraceResponse: {
             /**
@@ -959,6 +1027,16 @@ export interface components {
             number | null,
             number | null
         ];
+        /**
+         * @example {
+         *       "type": "hello",
+         *       "protocols": [
+         *         "acars",
+         *         "vdl2",
+         *         "hfdl"
+         *       ]
+         *     }
+         */
         AircraftDataLinkHello: {
             /** @constant */
             type: "hello";
@@ -1003,7 +1081,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description The caller is over its request quota for this path. The window that tripped is named in the body (per-second, per-minute, per-hour or per-day for unkeyed traffic; the key's tier windows for keyed traffic). Retry after the number of seconds in `Retry-After`. */
+        /** @description The caller is over its request quota for this path. The window that tripped is named in the body (30-second, 1-minute, 1-hour or 1-day for unkeyed traffic; the key's tier windows for keyed traffic). Retry after the number of seconds in `Retry-After`. */
         QuotaExceeded: {
             headers: {
                 /** @description Seconds until the current window resets. */
